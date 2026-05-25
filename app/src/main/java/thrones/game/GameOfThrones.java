@@ -500,7 +500,7 @@ public class GameOfThrones extends CardGame {
 
     private int[] calculatePileRanks(int pileIndex) {
         Hand currentPile = piles[pileIndex];
-        int i = currentPile.isEmpty() ? 0 : ((Rank) currentPile.get(0).getRank()).getShortHandValue();
+        int i = currentPile.isEmpty() ? 0 : ((Rank) currentPile.get(0).getRank()).getScoreValue();
         return new int[] { i, i };
     }
 
