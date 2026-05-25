@@ -109,6 +109,10 @@ public class GameOfThrones extends CardGame {
     private List<List<List<String>>> initialCardStrings = new ArrayList<>();
     private List<List<List<String>>> initialHeartStrings = new ArrayList<>();
 
+    // new shit we added
+    private PileRankCalculator pileRankCalculator = new PileRankCalculator();
+
+
     private List<String> cardListFromKey(Properties properties, String key) {
         String initialCardString = properties.getProperty(key);
         if (initialCardString != null && !initialCardString.isEmpty()) {
@@ -499,9 +503,7 @@ public class GameOfThrones extends CardGame {
     }
 
     private int[] calculatePileRanks(int pileIndex) {
-        Hand currentPile = piles[pileIndex];
-        int i = currentPile.isEmpty() ? 0 : ((Rank) currentPile.get(0).getRank()).getScoreValue();
-        return new int[] { i, i };
+        return pileRankCalculator.calculateRanks(piles[pileIndex]);
     }
 
     private void updatePileRankState(int pileIndex, int attackRank, int defenceRank) {
