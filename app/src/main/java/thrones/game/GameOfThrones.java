@@ -631,11 +631,12 @@ public class GameOfThrones extends CardGame {
                 }
             }
 
-            selected.get().setVerso(false);
-            selected.get().transfer(piles[selectedPileIndex], true); // transfer to pile (includes graphic effect)
-            updatePileRanks();
-            logger.logPlayerMovement(nextPlayer, selected.get(), selectedPileIndex);
-
+            if (selected.isPresent()) {
+                selected.get().setVerso(false);
+                selected.get().transfer(piles[selectedPileIndex], true); // transfer to pile (includes graphic effect)
+                updatePileRanks();
+                logger.logPlayerMovement(nextPlayer, selected.get(), selectedPileIndex);
+            }
             nextPlayer = (nextPlayer + 1) % nbPlayers;
             remainingTurns--;
         }
