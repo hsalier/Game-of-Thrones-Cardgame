@@ -111,6 +111,10 @@ public class GameOfThrones extends CardGame {
 
     // new shit we added
     private PileRankCalculator pileRankCalculator = new PileRankCalculator();
+    private ScoreCalculator scoreCalculator = new ScoreCalculator();
+    private Team northTeam;
+    private Team southTeam;
+    //end of new additions
 
 
     private List<String> cardListFromKey(Properties properties, String key) {
@@ -189,9 +193,9 @@ public class GameOfThrones extends CardGame {
         }
 
         String text;
-        if (scores[0] > scores[1]) {
+        if (northTeam.getScore() > southTeam.getScore()) {
             text = "Players 0 and 2 won.";
-        } else if (scores[0] == scores[1]) {
+        } else if (northTeam.getScore() == southTeam.getScore()) {
             text = "All players drew.";
         } else {
             text = "Players 1 and 3 won.";
@@ -375,6 +379,7 @@ public class GameOfThrones extends CardGame {
     private final int UNDEFINED_INDEX = -1;
     public static final int ATTACK_RANK_INDEX = 0;
     public static final int DEFENCE_RANK_INDEX = 1;
+
     private void setupGame() {
         hands = new Hand[nbPlayers];
         for (int i = 0; i < nbPlayers; i++) {
@@ -410,6 +415,10 @@ public class GameOfThrones extends CardGame {
             hands[i].draw();
         }
         // End graphics
+
+        //NEW** create teams
+        northTeam = new Team(0, 2, Pile.NORTH);
+        southTeam = new Team(1,3, Pile.SOUTH);
     }
 
     private void resetIndexes() {
@@ -644,40 +653,45 @@ public class GameOfThrones extends CardGame {
         }
     }
 
+    //NEW*** reconfigured to use team and scorecalulator classes
     private void updateScoreForPlayers(int[] pileNorthRanks, int[] pileSouthRanks) {
         System.out.println("pile north: " + canonical(piles[Pile.NORTH.ordinal()]));
         System.out.println("pile north is " + "Attack: " + pileNorthRanks[ATTACK_RANK_INDEX] + " - Defence: " + pileNorthRanks[DEFENCE_RANK_INDEX]);
         System.out.println("pile south: " + canonical(piles[Pile.SOUTH.ordinal()]));
         System.out.println("pile south is " + "Attack: " + pileSouthRanks[ATTACK_RANK_INDEX] + " - Defence: " + pileSouthRanks[DEFENCE_RANK_INDEX]);
-        Rank pileNorthCharacterRank = (Rank) piles[Pile.NORTH.ordinal()].getCardList().get(0).getRank();
-        Rank pileSouthCharacterRank = (Rank) piles[Pile.SOUTH.ordinal()].getCardList().get(0).getRank();
-        String character0Result;
-        String character1Result;
 
-        if (pileNorthRanks[ATTACK_RANK_INDEX] > pileSouthRanks[DEFENCE_RANK_INDEX]) {
-            scores[getPlayerIndex(nextStartingPlayer)] += pileSouthCharacterRank.getScoreValue();
-            scores[getPlayerIndex(nextStartingPlayer + 2)] += pileSouthCharacterRank.getScoreValue();
-            character0Result = "Character 0 attack on character 1 succeeded.";
-        } else {
-            scores[getPlayerIndex(nextStartingPlayer + 1)] += pileSouthCharacterRank.getScoreValue();
-            scores[getPlayerIndex(nextStartingPlayer + 3)] += pileSouthCharacterRank.getScoreValue();
-            character0Result = "Character 0 attack on character 1 failed.";
+        //calculate scores
+        Map<Team, Integer> results = scoreCalculator.calculateScores(northTeam, southTeam, piles, pileNorthRanks, pileSouthRanks);
+
+        //award scores to teams
+        for(Map.Entry<Team, Integer> entry: results.entrySet()){
+            entry.getKey().addScore(entry.getValue());
         }
 
-        if (pileSouthRanks[ATTACK_RANK_INDEX] > pileNorthRanks[DEFENCE_RANK_INDEX]) {
-            scores[getPlayerIndex(nextStartingPlayer + 1)] += pileNorthCharacterRank.getScoreValue();
-            scores[getPlayerIndex(nextStartingPlayer + 3)] += pileNorthCharacterRank.getScoreValue();
-            character1Result = "Character 1 attack on character 0 succeeded.";
-        } else {
-            scores[getPlayerIndex(nextStartingPlayer)] += pileNorthCharacterRank.getScoreValue();
-            scores[getPlayerIndex(nextStartingPlayer + 2)] += pileNorthCharacterRank.getScoreValue();
-            character1Result = "Character 1 attack character 0 failed.";
+        //sync team scores back to player by player for the display ui
+        //for north players
+        for(int idx: northTeam.getPlayerIndices()){
+            scores[idx] = northTeam.getScore();
         }
+        //for south players
+        for(int idx: southTeam.getPlayerIndices()){
+            scores[idx] = southTeam.getScore();
+        }
+
+        String character0Result = pileNorthRanks[ATTACK_RANK_INDEX] > pileSouthRanks[DEFENCE_RANK_INDEX]
+                ? "Character 0 attack on character 1 succeeded."
+                : "Character 0 attack on character 1 failed.";
+
+        String character1Result = pileSouthRanks[ATTACK_RANK_INDEX] > pileNorthRanks[DEFENCE_RANK_INDEX]
+                ? "Character 1 attack on character 0 succeeded."
+                : "Character 1 attack on character 0 failed.";
+
         updateScores();
         System.out.println(character0Result);
         System.out.println(character1Result);
         setStatusText(character0Result + " " + character1Result);
     }
+
     /* TODO: update this to consider rank */
     private void executeAPlay() {
         resetPile();
