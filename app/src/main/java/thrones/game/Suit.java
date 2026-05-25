@@ -1,6 +1,7 @@
 package thrones.game;
 
 enum GoTSuit { CHARACTER, DEFENCE, ATTACK, MAGIC }
+
 public enum Suit {
     SPADES(GoTSuit.DEFENCE, "S"),
     HEARTS(GoTSuit.CHARACTER, "H"),

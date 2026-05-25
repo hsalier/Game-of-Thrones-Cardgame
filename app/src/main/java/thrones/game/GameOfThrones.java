@@ -65,6 +65,7 @@ public class GameOfThrones extends CardGame {
             new Location(300, 520)
     };
 
+    // move to playerType
     private enum PlayerType {
         HUMAN,
         RANDOM,
@@ -674,7 +675,7 @@ public class GameOfThrones extends CardGame {
         System.out.println(character1Result);
         setStatusText(character0Result + " " + character1Result);
     }
-
+    /* TODO: update this to consider rank */
     private void executeAPlay() {
         resetPile();
         resetIndexes();
