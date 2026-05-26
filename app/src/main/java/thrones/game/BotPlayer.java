@@ -6,6 +6,7 @@ import java.util.*;
 public abstract class BotPlayer extends Player {
     protected static Random random = GameOfThrones.random;
     protected Team team;
+    protected Hand[] piles;
     private int cachedPileIndex = -1;
 
 
@@ -17,6 +18,11 @@ public abstract class BotPlayer extends Player {
     //team setter so the bot player knwos which team it's on
     public void setTeam(Team team){
         this.team = team;
+    }
+
+    //pile setter so bot can check if magic carrd is on the heart card
+    public void setPiles(Hand[] piles){
+        this.piles = piles;
     }
 
     @Override
