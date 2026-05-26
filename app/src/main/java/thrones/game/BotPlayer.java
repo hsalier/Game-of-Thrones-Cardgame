@@ -5,11 +5,18 @@ import java.util.*;
 
 public abstract class BotPlayer extends Player {
     protected static Random random = GameOfThrones.random;
+    protected Team team;
     private int cachedPileIndex = -1;
+
 
     //constructor
     public BotPlayer(int playerIndex){
         super(playerIndex);
+    }
+
+    //team setter so the bot player knwos which team it's on
+    public void setTeam(Team team){
+        this.team = team;
     }
 
     @Override
@@ -79,5 +86,10 @@ public abstract class BotPlayer extends Player {
     //pick random pile for bot to place card
     protected int pickRandomPile(){
         return random.nextInt(2);
+    }
+
+    //if pile is opponenets or the teams pile
+    protected boolean isTeamPile(int pileIndex){
+        return pileIndex == team.getTeamPile().ordinal();
     }
 }
