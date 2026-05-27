@@ -12,7 +12,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @SuppressWarnings("serial")
-public class GameOfThrones extends CardGame {
+public class GameOfThrones extends CardGame implements GameUI {
 
     /*
     Canonical String representations of Suit, Rank, Card, and Hand
@@ -100,7 +100,9 @@ public class GameOfThrones extends CardGame {
 
     Font bigFont = new Font("Arial", Font.BOLD, 36);
     Font smallFont = new Font("Arial", Font.PLAIN, 10);
-    PlayerType[] playerTypes = { PlayerType.HUMAN, PlayerType.HUMAN,  PlayerType.HUMAN, PlayerType.HUMAN };
+    //PlayerType[] playerTypes = { PlayerType.HUMAN, PlayerType.HUMAN,  PlayerType.HUMAN, PlayerType.HUMAN };
+    //use player class instead
+    private Player[] players = new Player[4];
     private int currentPlay = 0;
     private List<Integer> firstPlayers = new ArrayList<>();
     private int NUMBER_OF_PLAYS = 2;
@@ -130,8 +132,38 @@ public class GameOfThrones extends CardGame {
      */
     private void initWithProperties(Properties properties) {
         isAuto = Boolean.parseBoolean(properties.getProperty("isAuto"));
-        for (int i = 0; i < nbPlayers; i++) {
-            playerTypes[i] = PlayerType.fromStringToPlayerType(properties.getProperty("players." + i));
+        for(int i=0; i<nbPlayers; i++){
+            String playerStr = properties.getProperty("players.i" + i);
+            String typeStr = properties.getProperty("players." + i);
+            String considerationsStr = null;
+
+            //split the properties into type and considerations
+            if(playerStr.contains("-")){
+                //has considerations
+                String[] parts = playerStr.split("-", 2);
+                typeStr = parts[0];
+                //will be parsed by considerations parser
+                considerationsStr = parts[1];
+            }else{
+                typeStr = playerStr;
+            }
+
+            PlayerType type = PlayerType.fromStringToPlayerType(typeStr);
+
+            switch(type){
+                case HUMAN:
+                    players[i] = new HumanPlayer(i, this);
+                    break;
+                case RANDOM:
+                    players[i] = new LegalBot(i, new ArrayList<>());
+                    break;
+                case LEGAL:
+                    List<BotStrategy> considerations = parseConsiderations(properties.getProperty("players."
+                            + i + "considerations"));
+                    players[i] = new LegalBot(i, considerations);
+                    break;
+                //TODO case SMART:
+            }
             playerMovementIndexes.add(0);
         }
 
@@ -419,6 +451,13 @@ public class GameOfThrones extends CardGame {
         //NEW** create teams
         northTeam = new Team(0, 2, Pile.NORTH);
         southTeam = new Team(1,3, Pile.SOUTH);
+
+        for(Player player: players){
+            if(player instanceof BotPlayer){
+                BotPlayer bot = (BotPlayer) player;
+                bot.setTeam(northTeam.containsPlayer(bot.getPlayerIndex()) ? northTeam : southTeam);
+            }
+        }
     }
 
     private void resetIndexes() {
@@ -450,64 +489,10 @@ public class GameOfThrones extends CardGame {
         }
 
         updatePileRanks();
-    }
-
-    private void pickACorrectSuit(int playerIndex, boolean isCharacter) {
-        Hand currentHand = hands[playerIndex];
-        List<Card> shortListCards = new ArrayList<>();
-        for (int i = 0; i < currentHand.getCardList().size(); i++) {
-            Card card = currentHand.getCardList().get(i);
-            Suit suit = (Suit) card.getSuit();
-            if (suit.isCharacter() == isCharacter) {
-                shortListCards.add(card);
+        for(Player player: players){
+            if(player instanceof BotPlayer){
+                ((BotPlayer) player).setPiles(piles);
             }
-        }
-        if (shortListCards.isEmpty() || !isCharacter && random.nextInt(3) == 0) {
-            selected = Optional.empty();
-        } else {
-            selected = Optional.of(shortListCards.get(random.nextInt(shortListCards.size())));
-        }
-    }
-
-    private void selectRandomPile() {
-        selectedPileIndex = random.nextInt(2);
-    }
-
-    private void waitForCorrectSuit(int playerIndex, boolean isCharacter) {
-        if (hands[playerIndex].isEmpty()) {
-            selected = Optional.empty();
-        } else {
-            selected = null;
-            hands[playerIndex].setTouchEnabled(true);
-            do {
-                if (selected == null) {
-                    delay(100);
-                    continue;
-                }
-                Suit suit = selected.isPresent() ? (Suit) selected.get().getSuit() : null;
-                if (isCharacter && suit != null && suit.isCharacter() ||         // If we want character, can't pass and suit must be right
-                        !isCharacter && (suit == null || !suit.isCharacter())) { // If we don't want character, can pass or suit must not be character
-                    // if (suit != null && suit.isCharacter() == isCharacter) {
-                    break;
-                } else {
-                    selected = null;
-                    hands[playerIndex].setTouchEnabled(true);
-                }
-                delay(100);
-            } while (true);
-        }
-    }
-
-    private void waitForPileSelection() {
-        selectedPileIndex = NON_SELECTION_VALUE;
-        for (Hand pile : piles) {
-            pile.setTouchEnabled(true);
-        }
-        while(selectedPileIndex == NON_SELECTION_VALUE) {
-            delay(100);
-        }
-        for (Hand pile : piles) {
-            pile.setTouchEnabled(false);
         }
     }
 
@@ -578,10 +563,10 @@ public class GameOfThrones extends CardGame {
 
             if (selected.isEmpty()) {
                 pileIndex = i % 2;
-                if (playerTypes[playerIndex] == PlayerType.HUMAN) {
-                    waitForCorrectSuit(playerIndex, true);
-                } else {
-                    pickACorrectSuit(playerIndex, true);
+
+                selected = players[playerIndex].selectCard(hands[playerIndex], true);
+                if(selected.isPresent()){
+                    pileIndex = players[playerIndex].selectPile(piles);
                 }
             }
 
@@ -623,20 +608,13 @@ public class GameOfThrones extends CardGame {
             if (!hasSelectedCard || selected.isEmpty()) {
                 nextPlayer = getPlayerIndex(nextPlayer);
                 setStatusText("Player" + nextPlayer + " select a non-Heart card to play.");
-                if (playerTypes[nextPlayer] == PlayerType.HUMAN) {
-                    waitForCorrectSuit(nextPlayer, false);
-                } else {
-                    pickACorrectSuit(nextPlayer, false);
-                }
 
-                if (selected.isPresent()) {
-                    setStatusText("Selected: " + canonical(selected.get()) + ". Player" + nextPlayer + " select a pile to play the card.");
-                    if (playerTypes[nextPlayer] == PlayerType.HUMAN) {
-                        waitForPileSelection();
-                    } else {
-                        selectRandomPile();
-                    }
-                } else {
+                selected = players[nextPlayer].selectCard(hands[nextPlayer], false);
+                if(selected.isPresent()){
+                    setStatusText("Selected: " + canonical(selected.get()) + ". Player"
+                            + nextPlayer + " select a pile to play the card.");
+                    selectedPileIndex = players[nextPlayer].selectPile(piles);
+                }else {
                     System.out.println(". Player" + nextPlayer + "Pass.");
                     setStatusText("Pass.");
                 }
@@ -723,4 +701,79 @@ public class GameOfThrones extends CardGame {
             return 500;
         }
     }
+
+    //new stuff we added-implement gameUI interace
+    @Override
+    public Optional<Card> waitForCardSelection(int playerIndex, boolean isCharacter){
+        if(hands[playerIndex].isEmpty()){
+            return Optional.empty();
+        }
+
+        //initial setup
+        selected = null;
+        hands[playerIndex].setTouchEnabled(true);
+
+        do{
+            if(selected == null){
+                //wait
+                delay(100);
+                continue;
+            }
+
+            Suit suit = selected.isPresent()? (Suit) selected.get().getSuit(): null;
+            //if is character selection round and selected a heart card OR
+            //regular round and selected null(passed) or an effect card
+            if((isCharacter && suit != null && suit.isCharacter()) ||
+                    !isCharacter && (suit == null || !suit.isCharacter())){
+                //valid selection exit loop
+                break;
+            }else{
+                //invalid selection, clear and rest
+                selected = null;
+                hands[playerIndex].setTouchEnabled(true);
+            }
+            delay(100);
+        }
+        while(true);
+        return selected;
+    }
+
+    public int waitForPileSelection(){
+        selectedPileIndex = NON_SELECTION_VALUE;
+        for(Hand pile: piles){
+            pile.setTouchEnabled(true);
+        }
+        //wait for a selection
+        while(selectedPileIndex == NON_SELECTION_VALUE){
+            delay(100);
+        }
+        //got a selection
+        for(Hand pile: piles){
+            pile.setTouchEnabled(false);
+        }
+
+        return selectedPileIndex;
+    }
+
+    private List<BotStrategy> parseConsiderations(String inputStr){
+        List<BotStrategy> considerations = new ArrayList<>();
+
+        //no considerations to parse
+        if(inputStr == null || inputStr.isEmpty()){
+            return considerations;
+        }
+
+        for(String code: inputStr.split(",")){
+            switch(code.trim()){
+                case "oa": considerations.add(new OA()); break;
+                case "od": considerations.add(new OD()); break;
+                case "om": considerations.add(new OM()); break;
+                case "ta": considerations.add(new TA()); break;
+                case "td": considerations.add(new TD()); break;
+                case "tm": considerations.add(new TM()); break;
+            }
+        }
+        return considerations;
+    }
+
 }
