@@ -134,18 +134,15 @@ public class GameOfThrones extends CardGame implements GameUI {
     private void initWithProperties(Properties properties) {
         isAuto = Boolean.parseBoolean(properties.getProperty("isAuto"));
         for(int i=0; i<nbPlayers; i++){
-            String playerStr = properties.getProperty("players.i" + i);
-            String typeStr = properties.getProperty("players." + i);
+            String playerStr = properties.getProperty("players." + i);
+            String typeStr;
             String considerationsStr = null;
 
-            //split the properties into type and considerations
-            if(playerStr.contains("-")){
-                //has considerations
+            if (playerStr != null && playerStr.contains("-")) {
                 String[] parts = playerStr.split("-", 2);
                 typeStr = parts[0];
-                //will be parsed by considerations parser
                 considerationsStr = parts[1];
-            }else{
+            } else {
                 typeStr = playerStr;
             }
 
@@ -159,11 +156,12 @@ public class GameOfThrones extends CardGame implements GameUI {
                     players[i] = new LegalBot(i, new ArrayList<>());
                     break;
                 case LEGAL:
-                    List<BotStrategy> considerations = parseConsiderations(properties.getProperty("players."
-                            + i + "considerations"));
+                    List<BotStrategy> considerations = parseConsiderations(considerationsStr);
                     players[i] = new LegalBot(i, considerations);
                     break;
-                //TODO case SMART:
+                case SMART:
+                    players[i] = new SmartBot(i);
+                    break;
             }
             playerMovementIndexes.add(0);
         }
