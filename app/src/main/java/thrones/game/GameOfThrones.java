@@ -116,6 +116,7 @@ public class GameOfThrones extends CardGame implements GameUI {
     private ScoreCalculator scoreCalculator = new ScoreCalculator();
     private Team northTeam;
     private Team southTeam;
+    private List<Integer> usedStartingPlayers = new ArrayList<>();
     //end of new additions
 
 
@@ -529,10 +530,17 @@ public class GameOfThrones extends CardGame implements GameUI {
         }
 
         if (nextStartingPlayer < 0) {
-            nextStartingPlayer = getPlayerIndex(nextStartingPlayer);
-            if (hands[nextStartingPlayer].getNumberOfCardsWithSuit(Suit.HEARTS) == 0)
-                nextStartingPlayer = getPlayerIndex(nextStartingPlayer + 1);
+            // pick random player not yet used as starting player, who has hearts
+            List<Integer> candidates = new ArrayList<>();
+            for (int i = 0; i < nbPlayers; i++) {
+                if (!usedStartingPlayers.contains(i) &&
+                        hands[i].getNumberOfCardsWithSuit(Suit.HEARTS) > 0) {
+                    candidates.add(i);
+                }
+            }
+            nextStartingPlayer = candidates.get(random.nextInt(candidates.size()));
         }
+        usedStartingPlayers.add(nextStartingPlayer);
 
         assert hands[nextStartingPlayer].getNumberOfCardsWithSuit(Suit.HEARTS) != 0 : " Starting player has no hearts.";
 

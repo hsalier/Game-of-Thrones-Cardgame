@@ -50,7 +50,7 @@ public abstract class BotPlayer extends Player {
         return cachedPileIndex;
     }
 
-    //Ranodmly select a heart card in hand(smart bot overrides this)
+    //Ranodmly select a heart card in hand (smart bot overrides this)
     protected CardPileSelection selectCharacterCard(Hand hand){
         List<Card> hearts = getCardsByType(hand, true);
 
