@@ -569,11 +569,7 @@ public class GameOfThrones extends CardGame implements GameUI {
 
             if (selected.isEmpty()) {
                 pileIndex = i % 2;
-
                 selected = players[playerIndex].selectCard(hands[playerIndex], true);
-                if(selected.isPresent()){
-                    pileIndex = players[playerIndex].selectPile(piles);
-                }
             }
 
             assert selected.isPresent() : " Pass returned on selection of character.";
