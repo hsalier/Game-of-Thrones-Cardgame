@@ -581,42 +581,72 @@ public class GameOfThrones extends CardGame implements GameUI {
     }
 
     private void playTurns() {
-        // 2: play the remaining nbPlayers * nbRounds - 2
         int remainingTurns = nbPlayers * nbRounds - 2;
         int nextPlayer = (nextStartingPlayer + 2) % nbPlayers;
 
-        while(remainingTurns > 0) {
-            boolean hasSelectedCard = false;
+        while (remainingTurns > 0) {
+            boolean autoInstructionHandled = false;
+            selected = Optional.empty();
+
             if (isAuto) {
-                List<List<String>>playersCards = playerAutoMovements.get(currentPlay);
+                List<List<String>> playersCards = playerAutoMovements.get(currentPlay);
+
                 if (playersCards.size() > nextPlayer) {
-                    List<String> movementStrings =  playersCards.get(nextPlayer);
+                    List<String> movementStrings = playersCards.get(nextPlayer);
                     Hand currentHand = hands[nextPlayer];
                     int playerMovementIndex = playerMovementIndexes.get(nextPlayer);
+
                     if (movementStrings.size() > playerMovementIndex) {
                         String movementString = movementStrings.get(playerMovementIndex);
                         String[] components = movementString.split("-");
                         String cardString = components[0];
-                        selectedPileIndex = Integer.parseInt(components[1]);
-                        selected = Optional.ofNullable(getCardFromList(currentHand.getCardList(), cardString));
-                        setStatusText("Selected: " + canonical(selected.get()) + ". Player" + nextPlayer +
-                                " select a pile " + selectedPileIndex + " to play the card.");
+                        int candidatePileIndex = Integer.parseInt(components[1]);
+
+                        Card candidateCard = getCardFromList(currentHand.getCardList(), cardString);
+
                         playerMovementIndexes.set(nextPlayer, playerMovementIndex + 1);
-                        hasSelectedCard = true;
+
+                        if (players[nextPlayer] instanceof LegalBot) {
+                            LegalBot legalBot = (LegalBot) players[nextPlayer];
+
+                            selected = legalBot.decideFromCandidate(candidateCard, candidatePileIndex);
+
+                            if (selected.isPresent()) {
+                                selectedPileIndex = candidatePileIndex;
+                                setStatusText("Selected: " + canonical(selected.get()) + ". Player"
+                                        + nextPlayer + " select a pile " + selectedPileIndex + " to play the card.");
+                            } else {
+                                setStatusText("Pass.");
+                            }
+
+                            // Important: even if selected is empty, the legal bot has made a valid pass decision
+                            autoInstructionHandled = true;
+
+                        } else {
+                            selected = Optional.ofNullable(candidateCard);
+
+                            if (selected.isPresent()) {
+                                selectedPileIndex = candidatePileIndex;
+                                setStatusText("Selected: " + canonical(selected.get()) + ". Player" + nextPlayer
+                                        + " select a pile " + selectedPileIndex + " to play the card.");
+                                autoInstructionHandled = true;
+                            }
+                        }
                     }
                 }
             }
 
-            if (!hasSelectedCard || selected.isEmpty()) {
+            if (!autoInstructionHandled) {
                 nextPlayer = getPlayerIndex(nextPlayer);
                 setStatusText("Player" + nextPlayer + " select a non-Heart card to play.");
 
                 selected = players[nextPlayer].selectCard(hands[nextPlayer], false);
-                if(selected.isPresent()){
+
+                if (selected.isPresent()) {
                     setStatusText("Selected: " + canonical(selected.get()) + ". Player"
                             + nextPlayer + " select a pile to play the card.");
                     selectedPileIndex = players[nextPlayer].selectPile(piles);
-                }else {
+                } else {
                     System.out.println(". Player" + nextPlayer + "Pass.");
                     setStatusText("Pass.");
                 }
@@ -624,10 +654,11 @@ public class GameOfThrones extends CardGame implements GameUI {
 
             if (selected.isPresent()) {
                 selected.get().setVerso(false);
-                selected.get().transfer(piles[selectedPileIndex], true); // transfer to pile (includes graphic effect)
+                selected.get().transfer(piles[selectedPileIndex], true);
                 updatePileRanks();
                 logger.logPlayerMovement(nextPlayer, selected.get(), selectedPileIndex);
             }
+
             nextPlayer = (nextPlayer + 1) % nbPlayers;
             remainingTurns--;
         }
