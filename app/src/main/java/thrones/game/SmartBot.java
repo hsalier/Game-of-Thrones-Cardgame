@@ -18,33 +18,38 @@ public class SmartBot extends BotPlayer {
         super(playerIndex);
     }
 
+    // Called at the start of each new play phase to reset state
+    public void resetForNewPlay() {
+        justPassed = false;
+    }
+
     @Override
     protected CardPileSelection selectCharacterCard(Hand hand) {
         List<Card> hearts = getCardsByType(hand, true);
         if (hearts.isEmpty()) return new CardPileSelection();
 
-        // count frequency of each rank value across all suits in hand
+        // FIX Bug 3: use getShortHandValue() so J(11), Q(12), K(13) are treated as
+        // distinct ranks, not all grouped as 10 via getScoreValue()
         Map<Integer, Integer> rankFrequency = new HashMap<>();
         for (Card card : hand.getCardList()) {
-            int rankValue = ((Rank) card.getRank()).getScoreValue();
+            int rankValue = ((Rank) card.getRank()).getShortHandValue();
             rankFrequency.put(rankValue, rankFrequency.getOrDefault(rankValue, 0) + 1);
         }
 
-        // pick heart with highest frequency, tiebreak scoreValue, tiebreak shortHandValue
         Card best = null;
         for (Card card : hearts) {
             if (best == null) { best = card; continue; }
 
-            int cardFreq  = rankFrequency.get(((Rank) card.getRank()).getScoreValue());
-            int bestFreq  = rankFrequency.get(((Rank) best.getRank()).getScoreValue());
+            // FIX Bug 3: use getShortHandValue() for consistent rank identity
+            int cardFreq  = rankFrequency.getOrDefault(((Rank) card.getRank()).getShortHandValue(), 0);
+            int bestFreq  = rankFrequency.getOrDefault(((Rank) best.getRank()).getShortHandValue(), 0);
             int cardScore = ((Rank) card.getRank()).getScoreValue();
             int bestScore = ((Rank) best.getRank()).getScoreValue();
-            int cardShort = ((Rank) card.getRank()).getShortHandValue();
-            int bestShort = ((Rank) best.getRank()).getShortHandValue();
 
             if (cardFreq > bestFreq) { best = card; continue; }
-            if (cardFreq == bestFreq && cardScore > bestScore) { best = card; continue; }
-            if (cardFreq == bestFreq && cardScore == bestScore && cardShort > bestShort) { best = card; }
+            // On tie in frequency: pick higher rank by scoreValue (10 for all picture cards)
+            // On tie in scoreValue (i.e. two picture cards): keep existing best (random among tied)
+            if (cardFreq == bestFreq && cardScore > bestScore) { best = card; }
         }
 
         return new CardPileSelection(Optional.of(best), team.getTeamPile().ordinal());
@@ -103,35 +108,32 @@ public class SmartBot extends BotPlayer {
     // tiebreak: prefer decreasing opponent defence
     private CardPileSelection selectAttackingMove(List<Card> effectCards) {
         int bestEffect = 0;
-        CardPileSelection bestPlay = new CardPileSelection(); // default pass
+        CardPileSelection bestPlay = new CardPileSelection();
         boolean bestIsOpponentDefence = false;
 
         for (Card card : effectCards) {
             Suit suit = (Suit) card.getSuit();
 
-            // try increasing own attack: club on own pile
+            // FIX Bug 1: clubs on own pile are always legal — no isMagicOnCharacter guard needed
             if (suit == Suit.CLUBS) {
                 int pileIndex = team.getTeamPile().ordinal();
-                if (!isMagicOnCharacter(card, piles[pileIndex])) {
-                    int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.ATTACK_RANK_INDEX);
-                    if (effect > bestEffect || (effect == bestEffect && !bestIsOpponentDefence)) {
-                        bestEffect = effect;
-                        bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
-                        bestIsOpponentDefence = false;
-                    }
+                int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.ATTACK_RANK_INDEX);
+                if (effect > bestEffect || (effect == bestEffect && !bestIsOpponentDefence)) {
+                    bestEffect = effect;
+                    bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
+                    bestIsOpponentDefence = false;
                 }
             }
 
-            // try decreasing opponent defence: diamond on opponent pile
+            // Diamonds: only guard against playing on top of a heart (diamond-on-heart is illegal)
             if (suit == Suit.DIAMONDS) {
                 int pileIndex = getOpponentPileIndex();
                 if (!isMagicOnCharacter(card, piles[pileIndex])) {
                     int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.DEFENCE_RANK_INDEX);
-                    // effect here is a reduction, so we want the largest reduction
                     if (effect > bestEffect || (effect == bestEffect)) {
                         bestEffect = effect;
                         bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
-                        bestIsOpponentDefence = true; // prefer this on tie
+                        bestIsOpponentDefence = true;
                     }
                 }
             }
@@ -145,26 +147,24 @@ public class SmartBot extends BotPlayer {
     // tiebreak: prefer decreasing opponent attack
     private CardPileSelection selectDefendingMove(List<Card> effectCards) {
         int bestEffect = 0;
-        CardPileSelection bestPlay = new CardPileSelection(); // default pass
+        CardPileSelection bestPlay = new CardPileSelection();
         boolean bestIsOpponentAttack = false;
 
         for (Card card : effectCards) {
             Suit suit = (Suit) card.getSuit();
 
-            // try increasing own defence: spade on own pile
+            // FIX Bug 1: spades on own pile are always legal — no isMagicOnCharacter guard needed
             if (suit == Suit.SPADES) {
                 int pileIndex = team.getTeamPile().ordinal();
-                if (!isMagicOnCharacter(card, piles[pileIndex])) {
-                    int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.DEFENCE_RANK_INDEX);
-                    if (effect > bestEffect || (effect == bestEffect && !bestIsOpponentAttack)) {
-                        bestEffect = effect;
-                        bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
-                        bestIsOpponentAttack = false;
-                    }
+                int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.DEFENCE_RANK_INDEX);
+                if (effect > bestEffect || (effect == bestEffect && !bestIsOpponentAttack)) {
+                    bestEffect = effect;
+                    bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
+                    bestIsOpponentAttack = false;
                 }
             }
 
-            // try decreasing opponent attack: diamond on opponent pile
+            // Diamonds: only guard against playing on top of a heart (diamond-on-heart is illegal)
             if (suit == Suit.DIAMONDS) {
                 int pileIndex = getOpponentPileIndex();
                 if (!isMagicOnCharacter(card, piles[pileIndex])) {
@@ -172,7 +172,7 @@ public class SmartBot extends BotPlayer {
                     if (effect > bestEffect || (effect == bestEffect)) {
                         bestEffect = effect;
                         bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
-                        bestIsOpponentAttack = true; // prefer this on tie
+                        bestIsOpponentAttack = true;
                     }
                 }
             }
@@ -185,18 +185,18 @@ public class SmartBot extends BotPlayer {
     // tiebreak priority: diamond to opponent > club to own > spade to own
     private CardPileSelection selectMinimalMove(List<Card> effectCards) {
         int smallestEffect = Integer.MAX_VALUE;
-        CardPileSelection bestPlay = new CardPileSelection(); // default pass
+        CardPileSelection bestPlay = new CardPileSelection();
         int bestPriority = Integer.MAX_VALUE;
 
         for (Card card : effectCards) {
             Suit suit = (Suit) card.getSuit();
 
-            // diamond to opponent pile
+            // FIX Bug 2: diamonds still need the heart guard; clubs and spades do not
             if (suit == Suit.DIAMONDS) {
                 int pileIndex = getOpponentPileIndex();
                 if (!isMagicOnCharacter(card, piles[pileIndex])) {
                     int effect = getMinimalEffect(card, piles[pileIndex]);
-                    int priority = 0; // highest priority
+                    int priority = 0;
                     if (isBetterMinimal(effect, priority, smallestEffect, bestPriority)) {
                         smallestEffect = effect;
                         bestPriority = priority;
@@ -205,31 +205,27 @@ public class SmartBot extends BotPlayer {
                 }
             }
 
-            // club to own pile
+            // FIX Bug 2: no isMagicOnCharacter check for clubs
             if (suit == Suit.CLUBS) {
                 int pileIndex = team.getTeamPile().ordinal();
-                if (!isMagicOnCharacter(card, piles[pileIndex])) {
-                    int effect = getMinimalEffect(card, piles[pileIndex]);
-                    int priority = 1;
-                    if (isBetterMinimal(effect, priority, smallestEffect, bestPriority)) {
-                        smallestEffect = effect;
-                        bestPriority = priority;
-                        bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
-                    }
+                int effect = getMinimalEffect(card, piles[pileIndex]);
+                int priority = 1;
+                if (isBetterMinimal(effect, priority, smallestEffect, bestPriority)) {
+                    smallestEffect = effect;
+                    bestPriority = priority;
+                    bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
                 }
             }
 
-            // spade to own pile
+            // FIX Bug 2: no isMagicOnCharacter check for spades
             if (suit == Suit.SPADES) {
                 int pileIndex = team.getTeamPile().ordinal();
-                if (!isMagicOnCharacter(card, piles[pileIndex])) {
-                    int effect = getMinimalEffect(card, piles[pileIndex]);
-                    int priority = 2; // lowest priority
-                    if (isBetterMinimal(effect, priority, smallestEffect, bestPriority)) {
-                        smallestEffect = effect;
-                        bestPriority = priority;
-                        bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
-                    }
+                int effect = getMinimalEffect(card, piles[pileIndex]);
+                int priority = 2;
+                if (isBetterMinimal(effect, priority, smallestEffect, bestPriority)) {
+                    smallestEffect = effect;
+                    bestPriority = priority;
+                    bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
                 }
             }
         }
@@ -237,19 +233,14 @@ public class SmartBot extends BotPlayer {
         return bestPlay;
     }
 
-    // returns the absolute change in the given attribute index if card is played on pile
     private int simulateEffect(Card card, Hand pile, int attributeIndex) {
         int[] before = calculator.calculateRanks(pile);
-
-        // temporarily add card to pile to simulate
         pile.getCardList().add(card);
         int[] after = calculator.calculateRanks(pile);
         pile.getCardList().remove(card);
-
         return Math.abs(after[attributeIndex] - before[attributeIndex]);
     }
 
-    // for minimal play we just need the rank effect, accounting for doubling
     private int getMinimalEffect(Card card, Hand pile) {
         int rank = ((Rank) card.getRank()).getScoreValue();
         boolean doubled = !pile.isEmpty() &&

@@ -703,15 +703,20 @@ public class GameOfThrones extends CardGame implements GameUI {
         setStatusText(character0Result + " " + character1Result);
     }
 
-    /* TODO: update this to consider rank */
     private void executeAPlay() {
         resetPile();
         resetIndexes();
 
+        // FIX Bug 5: reset SmartBot state so justPassed doesn't carry over between plays
+        for (Player player : players) {
+            if (player instanceof SmartBot) {
+                ((SmartBot) player).resetForNewPlay();
+            }
+        }
+
         playHeartForCharacters();
         playTurns();
 
-        // 3: calculate winning & update scores for players
         updatePileRanks();
         for (int i = 0; i < piles.length; i++) {
             logger.logPileCards(piles[i], Pile.values()[i]);
