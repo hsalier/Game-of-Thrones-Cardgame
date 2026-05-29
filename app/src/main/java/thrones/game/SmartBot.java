@@ -130,7 +130,7 @@ public class SmartBot extends BotPlayer {
                 int pileIndex = getOpponentPileIndex();
                 if (!isMagicOnCharacter(card, piles[pileIndex])) {
                     int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.DEFENCE_RANK_INDEX);
-                    if (effect > bestEffect || (effect == bestEffect)) {
+                    if (effect > 0 && (effect > bestEffect || (effect == bestEffect && !bestIsOpponentDefence))) {
                         bestEffect = effect;
                         bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
                         bestIsOpponentDefence = true;
@@ -169,7 +169,7 @@ public class SmartBot extends BotPlayer {
                 int pileIndex = getOpponentPileIndex();
                 if (!isMagicOnCharacter(card, piles[pileIndex])) {
                     int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.ATTACK_RANK_INDEX);
-                    if (effect > bestEffect || (effect == bestEffect)) {
+                    if (effect > 0 && (effect > bestEffect || (effect == bestEffect && !bestIsOpponentAttack))) {
                         bestEffect = effect;
                         bestPlay = new CardPileSelection(Optional.of(card), pileIndex);
                         bestIsOpponentAttack = true;

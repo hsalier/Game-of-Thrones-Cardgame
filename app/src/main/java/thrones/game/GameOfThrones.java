@@ -519,7 +519,6 @@ public class GameOfThrones extends CardGame implements GameUI {
     }
 
     private void playHeartForCharacters() {
-        // 1: play the first 2 hearts
         nextStartingPlayer = -1;
         if (isAuto) {
             if (firstPlayers.size() >= currentPlay) {
@@ -528,7 +527,6 @@ public class GameOfThrones extends CardGame implements GameUI {
         }
 
         if (nextStartingPlayer < 0) {
-            // pick random player not yet used as starting player, who has hearts
             List<Integer> candidates = new ArrayList<>();
             for (int i = 0; i < nbPlayers; i++) {
                 if (!usedStartingPlayers.contains(i) &&
@@ -542,6 +540,8 @@ public class GameOfThrones extends CardGame implements GameUI {
 
         assert hands[nextStartingPlayer].getNumberOfCardsWithSuit(Suit.HEARTS) != 0 : " Starting player has no hearts.";
 
+        int firstPileUsed = -1; // FIX: track which pile the first player used
+
         for (int i = 0; i < 2; i++) {
             int pileIndex = 0;
             selected = Optional.empty();
@@ -550,9 +550,9 @@ public class GameOfThrones extends CardGame implements GameUI {
             setStatusText("Player " + playerIndex + " select a Heart card to play");
             if (isAuto) {
                 if (playerAutoMovements.size() > currentPlay) {
-                    List<List<String>>playersCards = playerAutoMovements.get(currentPlay);
+                    List<List<String>> playersCards = playerAutoMovements.get(currentPlay);
                     if (playersCards.size() > playerIndex) {
-                        List<String> movementStrings =  playersCards.get(playerIndex);
+                        List<String> movementStrings = playersCards.get(playerIndex);
                         Hand currentHand = hands[playerIndex];
                         int playerMovementIndex = playerMovementIndexes.get(playerIndex);
                         if (movementStrings.size() > playerMovementIndex) {
@@ -568,13 +568,23 @@ public class GameOfThrones extends CardGame implements GameUI {
             }
 
             if (selected.isEmpty()) {
-                pileIndex = i % 2;
+                // FIX: second player takes whichever pile the first player did NOT use
+                if (i == 0) {
+                    pileIndex = i % 2;
+                } else {
+                    pileIndex = (firstPileUsed == 0) ? 1 : 0;
+                }
                 selected = players[playerIndex].selectCard(hands[playerIndex], true);
+            }
+
+            // FIX: record which pile the first player used
+            if (i == 0) {
+                firstPileUsed = pileIndex;
             }
 
             assert selected.isPresent() : " Pass returned on selection of character.";
             selected.get().setVerso(false);
-            selected.get().transfer(piles[pileIndex], true); // transfer to pile (includes graphic effect)
+            selected.get().transfer(piles[pileIndex], true);
             logger.logPlayerMovement(nextStartingPlayer + i, selected.get(), pileIndex);
             updatePileRanks();
         }
