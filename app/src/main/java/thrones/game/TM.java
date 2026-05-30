@@ -6,7 +6,7 @@ public class TM implements BotStrategy{
     @Override
     public boolean appliesTo(Card card, boolean isTeamPile) {
         //if card is diamonds and is team pile
-        return ( (Suit)card.getSuit() ).isMagic() && !isTeamPile;
+        return ( (Suit)card.getSuit() ).isMagic() && isTeamPile;
     }
 
     //must pass
