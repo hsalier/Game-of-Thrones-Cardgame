@@ -116,7 +116,7 @@ public class SmartBot extends BotPlayer {
         for (Card card : effectCards) {
             Suit suit = (Suit) card.getSuit();
 
-            // FIX Bug 1: clubs on own pile are always legal — no isMagicOnCharacter guard needed
+            // FIX Bug 1: clubs on own pile are always legal, no isMagicOnCharacter guard needed
             if (suit == Suit.CLUBS) {
                 int pileIndex = team.getTeamPile().ordinal();
                 int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.ATTACK_RANK_INDEX);
@@ -155,7 +155,7 @@ public class SmartBot extends BotPlayer {
         for (Card card : effectCards) {
             Suit suit = (Suit) card.getSuit();
 
-            // FIX Bug 1: spades on own pile are always legal — no isMagicOnCharacter guard needed
+            // FIX Bug 1: spades on own pile are always legal, no isMagicOnCharacter guard needed
             if (suit == Suit.SPADES) {
                 int pileIndex = team.getTeamPile().ordinal();
                 int effect = simulateEffect(card, piles[pileIndex], GameOfThrones.DEFENCE_RANK_INDEX);
