@@ -66,7 +66,7 @@ public class LegalBot extends BotPlayer {
         }
 
         for(String code: inputStr.split(",")){
-            switch(code.trim()){
+            switch(code.trim().toLowerCase()){
                 case "oa": considerations.add(new OA()); break;
                 case "od": considerations.add(new OD()); break;
                 case "om": considerations.add(new OM()); break;
