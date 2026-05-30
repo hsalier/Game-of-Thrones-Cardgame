@@ -131,7 +131,7 @@ public class GameOfThrones extends CardGame implements GameUI {
                     players[i] = new HumanPlayer(i, this);
                     break;
                 case RANDOM:
-                    players[i] = new LegalBot(i, new ArrayList<>());
+                    players[i] = new RandomBot(i);
                     break;
                 case LEGAL:
                     List<BotStrategy> considerations = LegalBot.parseConsiderations(considerationsStr);
