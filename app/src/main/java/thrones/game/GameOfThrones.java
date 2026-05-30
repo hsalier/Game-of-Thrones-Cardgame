@@ -496,6 +496,10 @@ public class GameOfThrones extends CardGame implements GameUI {
         return index % nbPlayers;
     }
 
+    private int teamPileForPlayer(int playerIndex) {
+        return playerIndex % 2 == 0 ? Pile.NORTH.ordinal() : Pile.SOUTH.ordinal();
+    }
+
     private void playHeartForCharacters() {
         nextStartingPlayer = -1;
         if (isAuto) {
@@ -546,11 +550,12 @@ public class GameOfThrones extends CardGame implements GameUI {
             }
 
             if (selected.isEmpty()) {
-                // FIX: second player takes whichever pile the first player did NOT use
                 if (i == 0) {
-                    pileIndex = i % 2;
+                    pileIndex = teamPileForPlayer(playerIndex);
                 } else {
-                    pileIndex = (firstPileUsed == 0) ? 1 : 0;
+                    pileIndex = (firstPileUsed == Pile.NORTH.ordinal())
+                            ? Pile.SOUTH.ordinal()
+                            : Pile.NORTH.ordinal();
                 }
                 selected = players[playerIndex].selectCard(hands[playerIndex], true);
             }
