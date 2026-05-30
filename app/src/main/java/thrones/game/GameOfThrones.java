@@ -134,7 +134,7 @@ public class GameOfThrones extends CardGame implements GameUI {
                     players[i] = new LegalBot(i, new ArrayList<>());
                     break;
                 case LEGAL:
-                    List<BotStrategy> considerations = parseConsiderations(considerationsStr);
+                    List<BotStrategy> considerations = LegalBot.parseConsiderations(considerationsStr);
                     players[i] = new LegalBot(i, considerations);
                     break;
                 case SMART:
@@ -778,26 +778,4 @@ public class GameOfThrones extends CardGame implements GameUI {
 
         return selectedPileIndex;
     }
-
-    private List<BotStrategy> parseConsiderations(String inputStr){
-        List<BotStrategy> considerations = new ArrayList<>();
-
-        //no considerations to parse
-        if(inputStr == null || inputStr.isEmpty()){
-            return considerations;
-        }
-
-        for(String code: inputStr.split(",")){
-            switch(code.trim()){
-                case "oa": considerations.add(new OA()); break;
-                case "od": considerations.add(new OD()); break;
-                case "om": considerations.add(new OM()); break;
-                case "ta": considerations.add(new TA()); break;
-                case "td": considerations.add(new TD()); break;
-                case "tm": considerations.add(new TM()); break;
-            }
-        }
-        return considerations;
-    }
-
 }

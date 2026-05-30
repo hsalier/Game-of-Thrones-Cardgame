@@ -56,4 +56,25 @@ public class LegalBot extends BotPlayer {
         // No configured consideration matched, so pass
         return Optional.empty();
     }
+
+    public static List<BotStrategy> parseConsiderations(String inputStr){
+        List<BotStrategy> considerations = new ArrayList<>();
+
+        //no considerations to parse
+        if(inputStr == null || inputStr.isEmpty()){
+            return considerations;
+        }
+
+        for(String code: inputStr.split(",")){
+            switch(code.trim()){
+                case "oa": considerations.add(new OA()); break;
+                case "od": considerations.add(new OD()); break;
+                case "om": considerations.add(new OM()); break;
+                case "ta": considerations.add(new TA()); break;
+                case "td": considerations.add(new TD()); break;
+                case "tm": considerations.add(new TM()); break;
+            }
+        }
+        return considerations;
+    }
 }
