@@ -50,16 +50,16 @@ public abstract class BotPlayer extends Player {
         return cachedPileIndex;
     }
 
-    //Ranodmly select a heart card in hand (smart bot overrides this)
-    protected CardPileSelection selectCharacterCard(Hand hand){
+    //Randomly select a heart card in hand (smart bot overrides this)
+    protected CardPileSelection selectCharacterCard(Hand hand) {
         List<Card> hearts = getCardsByType(hand, true);
 
-        if(hearts.isEmpty()){
+        if (hearts.isEmpty()) {
             return new CardPileSelection();
         }
 
         Card card = hearts.get(random.nextInt(hearts.size()));
-        return new CardPileSelection(Optional.of(card), pickRandomPile());
+        return new CardPileSelection(Optional.of(card), team.getTeamPile().ordinal());
     }
 
     protected abstract CardPileSelection playTurn(Hand hand);
