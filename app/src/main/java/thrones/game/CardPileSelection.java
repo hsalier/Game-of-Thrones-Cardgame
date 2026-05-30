@@ -1,7 +1,6 @@
 package thrones.game;
 
 import ch.aplu.jcardgame.Card;
-import org.checkerframework.checker.units.qual.C;
 
 import java.util.Optional;
 

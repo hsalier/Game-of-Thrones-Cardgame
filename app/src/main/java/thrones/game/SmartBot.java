@@ -19,9 +19,11 @@ public class SmartBot extends BotPlayer {
     }
 
     // Called at the start of each new play phase to reset state
-    public void resetForNewPlay() {
+    @Override
+    public void reset(){
         justPassed = false;
-    }
+    };
+
 
     @Override
     protected CardPileSelection selectCharacterCard(Hand hand) {

@@ -719,9 +719,7 @@ public class GameOfThrones extends CardGame implements GameUI {
 
         // FIX Bug 5: reset SmartBot state so justPassed doesn't carry over between plays
         for (Player player : players) {
-            if (player instanceof SmartBot) {
-                ((SmartBot) player).resetForNewPlay();
-            }
+            player.reset();
         }
 
         playHeartForCharacters();
