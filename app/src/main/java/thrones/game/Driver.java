@@ -1,15 +1,11 @@
 package thrones.game;
 
-import ch.aplu.jgamegrid.Actor;
 import thrones.game.utility.PropertiesLoader;
 
-import java.awt.*;
-import java.util.Arrays;
 import java.util.Properties;
-import java.util.Random;
 
 public class Driver {
-    public static final String DEFAULT_PROPERTIES_PATH = "properties/game3.properties";
+    public static final String DEFAULT_PROPERTIES_PATH = "SmartBotStrategy/game3.properties";
 
     /**
      * Starting point
