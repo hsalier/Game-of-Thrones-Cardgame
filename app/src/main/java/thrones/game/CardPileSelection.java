@@ -10,7 +10,7 @@ public class CardPileSelection {
     private final int pileIndex;
 
     //constructor overloading
-    //regular constructor - for regualr move
+    //regular constructor - for regular move
     public CardPileSelection(Optional<Card> card, int pileIndex){
         this.card = card;
         this.pileIndex = pileIndex;

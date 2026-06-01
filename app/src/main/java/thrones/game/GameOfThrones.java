@@ -89,14 +89,11 @@ public class GameOfThrones extends CardGame implements GameUI {
     private List<List<List<String>>> initialCardStrings = new ArrayList<>();
     private List<List<List<String>>> initialHeartStrings = new ArrayList<>();
 
-    // new shit we added
-    private PileRankCalculator pileRankCalculator = new PileRankCalculator();
-    private ScoreCalculator scoreCalculator = new ScoreCalculator();
+    private final PileRankCalculator pileRankCalculator = new PileRankCalculator();
+    private final ScoreCalculator scoreCalculator = new ScoreCalculator();
     private Team northTeam;
     private Team southTeam;
     private List<Integer> usedStartingPlayers = new ArrayList<>();
-    //end of new additions
-
 
     private List<String> cardListFromKey(Properties properties, String key) {
         String initialCardString = properties.getProperty(key);
@@ -125,6 +122,10 @@ public class GameOfThrones extends CardGame implements GameUI {
             }
 
             PlayerType type = PlayerType.fromStringToPlayerType(typeStr);
+
+            if (type == null) {
+                throw new IllegalArgumentException("Unknown player type: " + typeStr);
+            }
 
             switch(type){
                 case HUMAN:
@@ -657,7 +658,7 @@ public class GameOfThrones extends CardGame implements GameUI {
         }
     }
 
-    //NEW*** reconfigured to use team and scorecalulator classes
+    //NEW*** reconfigured to use team and scoreCalculator classes
     private void updateScoreForPlayers(int[] pileNorthRanks, int[] pileSouthRanks) {
         System.out.println("pile north: " + canonical(piles[Pile.NORTH.ordinal()]));
         System.out.println("pile north is " + "Attack: " + pileNorthRanks[ATTACK_RANK_INDEX] + " - Defence: " + pileNorthRanks[DEFENCE_RANK_INDEX]);
@@ -731,7 +732,7 @@ public class GameOfThrones extends CardGame implements GameUI {
         }
     }
 
-    //new stuff we added-implement gameUI interace
+    //new stuff we added-implement gameUI interface
     @Override
     public Optional<Card> waitForCardSelection(int playerIndex, boolean isCharacter){
         if(hands[playerIndex].isEmpty()){

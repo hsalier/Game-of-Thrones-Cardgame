@@ -1,9 +1,9 @@
 package thrones.game;
 
 public class Team {
-    private int[] playerIndices;
+    private final int[] playerIndices;
     private int score;
-    private Pile teamPile;
+    private final Pile teamPile;
 
     //team constructor
     public Team(int player1, int player2, Pile pile){
@@ -16,7 +16,7 @@ public class Team {
     public void addScore(int points){
         score += points;
     }
-    //check if player is in said tteam
+    //check if player is in said team
     public boolean containsPlayer(int playerIndex){
         return (playerIndices[0] == playerIndex) || (playerIndices[1] == playerIndex);
     }

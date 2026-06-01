@@ -4,7 +4,7 @@ import ch.aplu.jcardgame.*;
 import java.util.Optional;
 
 public class HumanPlayer extends Player{
-    private GameUI gameUI;
+    private final GameUI gameUI;
 
     //construct
     public HumanPlayer(int playerIndex, GameUI gameUI){

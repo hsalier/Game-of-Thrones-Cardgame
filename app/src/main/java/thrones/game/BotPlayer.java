@@ -15,12 +15,12 @@ public abstract class BotPlayer extends Player {
         super(playerIndex);
     }
 
-    //team setter so the bot player knwos which team it's on
+    //team setter so the bot player knows which team it's on
     public void setTeam(Team team){
         this.team = team;
     }
 
-    //pile setter so bot can check if magic carrd is on the heart card
+    //pile setter so bot can check if magic card is on the heart card
     public void setPiles(Hand[] piles){
         this.piles = piles;
     }
@@ -64,7 +64,7 @@ public abstract class BotPlayer extends Player {
 
     protected abstract CardPileSelection playTurn(Hand hand);
 
-    //method to prevent diamond card being placed ontop of a heart card
+    //method to prevent diamond card being placed on top of a heart card
     protected boolean isMagicOnCharacter(Card card, Hand pile){
         Suit suit = (Suit) card.getSuit();
 
@@ -94,7 +94,7 @@ public abstract class BotPlayer extends Player {
         return random.nextInt(2);
     }
 
-    //if pile is opponenets or the teams pile
+    //if pile is opponents or the teams pile
     protected boolean isTeamPile(int pileIndex){
         return pileIndex == team.getTeamPile().ordinal();
     }

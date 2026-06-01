@@ -7,9 +7,9 @@ public class SmartBot extends BotPlayer {
 
     private boolean justPassed = false;
 
-    // Reuse Feature 1 pileRankCalculator so SmartBot decisions use the samme attack/defence
+    // Reuse Feature 1 pileRankCalculator so SmartBot decisions use the same attack/defence
     // calculation rules as battle scoring
-    private PileRankCalculator calculator = new PileRankCalculator();
+    private final PileRankCalculator calculator = new PileRankCalculator();
 
     // Feature 3 Strategy pattern
     private final SmartBotStrategy attackingStrategy = new AttackingStrategy();
@@ -24,7 +24,7 @@ public class SmartBot extends BotPlayer {
     @Override
     public void reset(){
         justPassed = false;
-    };
+    }
 
 
     @Override

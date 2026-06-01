@@ -23,5 +23,5 @@ public abstract class Player {
     public abstract int selectPile(Hand[] piles);
 
     //for the smart bot(needs to reset modes between plays)
-    public void reset(){};
+    public void reset(){}
 }

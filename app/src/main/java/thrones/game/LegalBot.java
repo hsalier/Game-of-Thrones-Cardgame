@@ -4,7 +4,7 @@ import ch.aplu.jcardgame.*;
 import java.util.*;
 
 public class LegalBot extends BotPlayer {
-    private List<BotStrategy> considerations;
+    private final List<BotStrategy> considerations;
 
     public LegalBot(int playerIndex, List<BotStrategy> considerations) {
         super(playerIndex);

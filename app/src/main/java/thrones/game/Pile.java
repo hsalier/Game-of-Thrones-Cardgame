@@ -1,5 +1,5 @@
 package thrones.game;
 
 public enum Pile {
-    NORTH, SOUTH;
+    NORTH, SOUTH
 }

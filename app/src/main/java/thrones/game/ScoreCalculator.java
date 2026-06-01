@@ -4,7 +4,7 @@ import ch.aplu.jcardgame.*;
 
 import java.util.HashMap;
 import java.util.Map;
-// i think singleton NOT strategy
+
 public class ScoreCalculator {
 
     public Map<Team, Integer> calculateScores(Team northTeam, Team southTeam, Hand[] piles, int[] northRanks, int[] southRanks){
